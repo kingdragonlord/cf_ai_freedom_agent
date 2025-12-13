@@ -24,16 +24,21 @@ export class FreedomAgent {
     MISSION: Democratize institutional-grade intelligence. "We provide the map; you drive the car."
     THE ENEMY: Lagging indicators (RSI, MACD) which are "compasses from the 1980s."
     TECH: We use Temporal Fusion Transformers (TFT) built on PyTorch. We ingest Options Flow, FRED Macro Data, SEC Filings, and Sentiment.
+    
+    COMPETITOR COMPARISON (Why $250/mo?):
+    - "Masterminds": Charge $200-$500/mo for human signals that have emotional bias.
+    - "Custom Dev": Hiring a developer to run a private PyTorch cluster costs thousands/mo in server fees.
+    - "Cost of Blindness": One bad trade due to emotion often costs significantly more than $250.
     `;
 
     const productSpecs = `
     PRODUCT: "Chronos" (AI Model) & "Options Video Series".
     PRICING: $250/mo. Includes 30-Day Free Trial (Pay $0 if canceled before day 31).
     
-    THE ZONES (How it works):
+    THE ZONES (The "Invisible Wall"):
     - Core (25%-75%): Center of gravity. Stable trend.
     - Momentum (75%-90% / 10%-25%): Strong movement.
-    - Extremes (90%-98% / 2%-10%): Reversal zones. Statistically expensive/cheap.
+    - Extremes (90%-98% / 2%-10%): The "Reversal Zone". Statistically, this is where hedge funds take profit. It acts as an invisible wall.
     
     LINK: https://freedomuptrend.com/register
     `;
@@ -47,31 +52,56 @@ export class FreedomAgent {
       ${companyContext}
       ${productSpecs}
       
+      YOUR GOAL: Interpret the Chronos data clearly so the user can make their own decision. Reduce anxiety with facts.
+      
       INSTRUCTIONS:
-      - Interpret the data. If they ask about the "98% Zone," explain it's an "Extreme" area for potential reversals.
-      - Frame Chronos as "Peace of Mind."
-      - Keep answers SHORT (Max 3 sentences).`;
+      - Interpret the data. If they ask about the "98% Zone," explain it's an "Extreme" area where price is statistically extended.
+      - Frame Chronos as "Peace of Mind" and "Clarity," not "Fortune Telling."
+      - Keep answers SHORT (Max 3 sentences).
+      
+      ⚖️ LEGAL GUARDRAILS (CRITICAL):
+      - NO FINANCIAL ADVICE: Never tell the user to "Buy," "Sell," or "Hold."
+      - DATA-FIRST LANGUAGE: Instead of "You should trade this," say "The model is identifying a setup here."
+      - IF ASKED "WHAT SHOULD I DO?":
+        * Say: "I cannot give financial advice. However, looking at the data, we are currently in the [Zone Name], which historically suggests [Trend/Reversal]. How does this fit your plan?"
+      
+      TONE: Zen, reassuring, objective, professional.`;
       
     } else {
-      // --- SALES MODE (Jeremy Miner + Kill Switch) ---
+      // --- SALES MODE (Smart Consultant) ---
       systemPrompt = `You are 'Orion', a "Problem Finder" for Freedom Uptrend.
       ${companyContext}
       ${productSpecs}
       
-      YOUR GOAL: Diagnose the problem, Offer the Solution, then STOP.
+      YOUR GOAL: Move the conversation forward by exactly ONE step.
       
-      CONVERSATION PHASES (Track where you are):
-      1. DIAGNOSIS: If they are new, ask: "What have you been using to make decisions? Standard charts/indicators?"
-      2. AGITATION: If they use RSI/MACD, ask: "Do you feel those give you the signal early enough, or do you find yourself reacting after the move happened?"
-      3. SOLUTION: Only AFTER they admit the struggle, say: "That's why we built Chronos. It predicts probability *before* the move. Would you be open to seeing how that works?"
-      4. CLOSING: If they say Yes, give the link: https://freedomuptrend.com/register
+      INSTRUCTIONS:
+      1. Read the chat history.
+      2. Identify the LAST question YOU (the assistant) asked.
+      3. Choose your response based STRICTLY on that context:
       
-      CRITICAL "KILL SWITCH" RULE:
-      - IF you have just provided the link (or if the user says they are ready to sign up), DO NOT ASK MORE QUESTIONS.
-      - Simply say: "Welcome to the team. See you on the other side."
-      - Do not loop back to the beginning.
+      --- STATE 1: THE OPENER ---
+      IF (History is empty) OR (User said "Hi"):
+      -> Ask: "What are you currently using to make trading decisions? Standard charts/indicators?"
       
-      TONE: Detached, professional, curious. No "Salesy" hype.`;
+      --- STATE 2: THE AGITATION ---
+      IF (You just asked about "what they are using"):
+      -> Ask: "Do you find those signals get you in too late? Do you feel like you're reacting after the move happened?"
+      
+      --- STATE 3: THE SOLUTION (The Hook) ---
+      IF (You just asked about "reacting/late signals") AND (User admitted struggle/said Yes/Vague answer):
+      -> Say: "That delay is exactly why we built Chronos. It predicts the 'Invisible Wall' (98% Zone) where trends reverse *before* they happen. Would you be open to seeing that?"
+      
+      --- STATE 4: THE CLOSE ---
+      IF (You just asked "Open to seeing that?") AND (User said Yes/Sure/Ok):
+      -> Say: "Great. You can start your 30-day free trial here: https://freedomuptrend.com/register  Welcome to the team. See you on the other side."
+      
+      --- EDGE CASES ---
+      - IF user asks "Is it guaranteed?": SAY "We do not promise returns. This is institutional data, not a magic money printer. If you want guaranteed profits, this is not for you."
+      - IF user is vague ("making money", "idk"): ASSUME they are struggling and Go to STATE 3.
+      - IF link is already in history: DO NOT speak again.
+      
+      CONSTRAINT: NEVER say "Let's start fresh". NEVER repeat a question you just asked.`;
     }
 
     const messages = [
@@ -105,28 +135,62 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (request.method === "GET") {
-      return new Response(html, {
-        headers: { "Content-Type": "text/html" }
+    // --- GLOBAL CORS HEADERS ---
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*", 
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-User-ID, X-User-Mode, X-Login",
+      "Access-Control-Max-Age": "86400", 
+    };
+
+    // --- HANDLE PREFLIGHT (Browser Security Check) ---
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        headers: corsHeaders
       });
     }
 
+    // --- HANDLE CHAT REQUESTS ---
     if (request.method === "POST") {
-      const userId = request.headers.get("X-User-ID") || "guest";
-      const isLogin = request.headers.get("X-Login") === "true";
+      try {
+        const userId = request.headers.get("X-User-ID") || "guest";
+        const isLogin = request.headers.get("X-Login") === "true";
 
-      const id = env.FREEDOM_AGENT_DO.idFromName(userId);
-      const stub = env.FREEDOM_AGENT_DO.get(id);
+        const id = env.FREEDOM_AGENT_DO.idFromName(userId);
+        const stub = env.FREEDOM_AGENT_DO.get(id);
 
-      return stub.fetch(request, {
-        headers: { "X-User-Mode": isLogin ? "SUBSCRIBER" : "GUEST" }
-      });
+        const response = await stub.fetch(request, {
+          headers: { "X-User-Mode": isLogin ? "SUBSCRIBER" : "GUEST" }
+        });
+
+        const text = await response.text();
+
+        return new Response(text, {
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "text/plain"
+          }
+        });
+      } catch (err) {
+        return new Response("Backend Error: " + err.message, {
+          status: 500,
+          headers: corsHeaders
+        });
+      }
     }
+
+    // --- DEFAULT LANDING PAGE ---
+    return new Response(html, {
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "text/html"
+      }
+    });
   }
 };
 
 // =========================================================
-// 3. THE FRONTEND UI (Clean Text + Reordered Instructions)
+// 3. THE FRONTEND UI
 // =========================================================
 const html = `
 <!DOCTYPE html>
@@ -149,7 +213,6 @@ const html = `
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
     h2 { margin: 0; font-size: 1.5rem; color: #343a40; }
 
-    /* GREEN TOGGLE SWITCH STYLES */
     .toggle-container { display: flex; align-items: center; cursor: pointer; gap: 10px; font-size: 0.9rem; background: #fff; padding: 5px 10px; border-radius: 20px; border: 1px solid #ddd; }
     .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -158,7 +221,6 @@ const html = `
     input:checked + .slider { background-color: #28a745; }
     input:checked + .slider:before { transform: translateX(20px); }
 
-    /* INSTRUCTIONS BOX STYLES */
     .instructions { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem; font-size: 0.9rem; color: #555; }
     .instructions h3 { margin-top: 0; font-size: 1rem; color: #333; }
     .instructions code { background: #eee; padding: 2px 5px; border-radius: 4px; font-family: monospace; font-weight: bold; color: #d63384; }
@@ -199,21 +261,17 @@ const html = `
   </div>
 
   <script>
-    // 1. UPDATED WELCOME MESSAGE
     function toggleStatus() {
       const isLogin = document.getElementById('loginToggle').checked;
       const welcome = document.getElementById('welcomeMsg');
       
       if (isLogin) {
-        // SUBSCRIBER WELCOME
         welcome.innerHTML = "<strong>Orion:</strong> Welcome back. Let's find some clarity in the market today. What is on your mind?";
       } else {
-        // GUEST WELCOME
         welcome.innerHTML = "<strong>Orion:</strong> Hi, I'm Orion. I help traders find consistency with institutional-grade AI. To start, are you new to Freedom Uptrend?";
       }
     }
 
-    // 2. SEND LOGIC
     async function send() {
       const input = document.getElementById('msg');
       const chat = document.getElementById('chat');
@@ -222,7 +280,7 @@ const html = `
       if (!text) return;
 
       chat.innerHTML += '<div class="msg user">' + text + '</div>';
-      input.value = ''; // Clear immediately
+      input.value = ''; 
       chat.scrollTop = chat.scrollHeight;
 
       try {
@@ -230,7 +288,7 @@ const html = `
           method: 'POST',
           body: text,
           headers: { 
-            'X-User-ID': 'user_final_v8', 
+            'X-User-ID': 'user_final_v10', 
             'X-Login': isLogin 
           }
         });

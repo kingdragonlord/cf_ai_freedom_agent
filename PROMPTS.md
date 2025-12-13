@@ -39,3 +39,24 @@ This project was built using an iterative AI-assisted workflow. Below are the ke
 > 1. Add a CSS-only visual toggle switch to change between 'Guest' and 'Subscriber' modes.
 > 2. Implement a 'safe send' logic that prevents double-submitting messages while the AI is thinking.
 > 3. Add a visual instruction block below the chat to explain the demo controls to new users."
+
+## 7. Full Stack Integration (Next.js & CORS)
+
+**Prompt:**
+> "I need to integrate this chatbot into my website. It must automatically switch behaviors based on the user's status: acting as a 'Sales' agent for public visitors and a 'Support' agent for logged-in members. Please provide the necessary frontend code and backend updates to link the two systems."
+
+## 8. Legal Compliance & Safety
+
+**Prompt:**
+> 1. **No Financial Advice:** Explicitly forbid telling users to 'Buy', 'Sell', or 'Hold'.
+> 2. **Data-First Language:** The AI must describe what the model *sees* (e.g., 'price is in the support zone'), not what the user *should do*.
+> 3. **Safe Pivot:** If asked 'What should I do?', provide a pre-written, compliant response that redirects focus back to the data and the user's own plan."
+
+## 9. Logic Hardening
+
+**Prompt:**
+> "The sales agent is hallucinating and resetting the conversation. 
+> 1. **State Detection:** The AI must read its *own* last message to determine the current step (Diagnosis -> Agitation -> Solution).
+> 2. **Linear Progression:** Explicitly forbid moving backward.
+> 3. **The Pivot:** If the user gives a vague answer (e.g., 'making money'), assume they have a problem and immediately trigger the 'Invisible Wall' hook.
+> 4. **Edge Case Handling:** Strictly deflect 'Get Rich' questions with a compliance disclaimer."

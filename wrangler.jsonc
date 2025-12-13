@@ -8,7 +8,7 @@
     "binding": "AI"
   },
 
-  // 2. Enable Durable Objects (The User Memory)
+  // 2. Enable Durable Objects
   "durable_objects": {
     "bindings": [
       {
@@ -18,13 +18,17 @@
     ]
   },
 
-  // 3. Create a migration so Cloudflare knows to build the database
+  // 3. Migration (Updated to SQLite)
   "migrations": [
     {
       "tag": "v1",
-      "new_classes": [
+      "new_sqlite_classes": [
         "FreedomAgent"
       ]
     }
-  ]
+  ],
+  
+  "observability": {
+    "enabled": true
+  }
 }
