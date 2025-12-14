@@ -132,45 +132,59 @@ export class FreedomAgent {
 // 2. THE WORKER (The Router & UI Host)
 // =========================================================
 export default {
-  async fetch(request, env) {
+  // 1. ADD 'ctx' HERE to enable background tasks
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // --- GLOBAL CORS HEADERS ---
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*", 
+      "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, X-User-ID, X-User-Mode, X-Login",
-      "Access-Control-Max-Age": "86400", 
+      "Access-Control-Max-Age": "86400",
     };
 
-    // --- HANDLE PREFLIGHT (Browser Security Check) ---
     if (request.method === "OPTIONS") {
-      return new Response(null, {
-        headers: corsHeaders
-      });
+      return new Response(null, { headers: corsHeaders });
     }
 
-    // --- HANDLE CHAT REQUESTS ---
     if (request.method === "POST") {
       try {
         const userId = request.headers.get("X-User-ID") || "guest";
         const isLogin = request.headers.get("X-Login") === "true";
 
+        // --- A. CLONE THE REQUEST ---
+        // We need to read the text twice: once for the AI, once for the Log.
+        // Streams can only be read once, so we clone it.
+        const requestClone = request.clone();
+        const userMessage = await requestClone.text();
+
         const id = env.FREEDOM_AGENT_DO.idFromName(userId);
         const stub = env.FREEDOM_AGENT_DO.get(id);
 
+        // --- B. GET AI RESPONSE ---
         const response = await stub.fetch(request, {
           headers: { "X-User-Mode": isLogin ? "SUBSCRIBER" : "GUEST" }
         });
+        const aiResponse = await response.text();
 
-        const text = await response.text();
+        // --- C. LOG IN BACKGROUND (Fire & Forget) ---
+        // This runs AFTER the response is sent to the user, causing zero lag.
+        ctx.waitUntil(
+          fetch('https://api.freedomuptrend.com/logs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_id: userId,
+              user_message: userMessage,
+              ai_response: aiResponse
+            })
+          }).catch(err => console.log("Logging failed:", err))
+        );
 
-        return new Response(text, {
-          headers: {
-            ...corsHeaders,
-            "Content-Type": "text/plain"
-          }
+        return new Response(aiResponse, {
+          headers: { ...corsHeaders, "Content-Type": "text/plain" }
         });
+
       } catch (err) {
         return new Response("Backend Error: " + err.message, {
           status: 500,
@@ -179,12 +193,8 @@ export default {
       }
     }
 
-    // --- DEFAULT LANDING PAGE ---
     return new Response(html, {
-      headers: {
-        ...corsHeaders,
-        "Content-Type": "text/html"
-      }
+      headers: { ...corsHeaders, "Content-Type": "text/html" }
     });
   }
 };
